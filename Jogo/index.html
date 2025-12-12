@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Jogo da Memória — Imuno Match (Fases)</title>
+<link href="https://fonts.googleapis.com/css2?family=Averia+Sans+Libre:wght@300;400;700&display=swap" rel="stylesheet">
+
+<style>
+    html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+}
+
+#gameContainer,
+.game-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 100vh;
+  padding: 10px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+}
+
+:root{
+  --bg: #f3f7fb;
+  --text: #1f2937;
+  --accent: #8c3bff;
+  --accent-2: #ff8ae2;
+  --card-gap: 12px;
+  --progress-bg: #e6eefc;
+  --progress-fill: linear-gradient(90deg,#8c3bff,#ff8ae2);
+}
+
+*{ margin:0; padding:0; box-sizing:border-box; }
+
+body{
+  min-height:100vh;
+  font-family:'Averia Sans Libre', cursive;
+  color:#6a0dad;
+  background:url("images/plano.png") no-repeat center center fixed;
+  background-size:cover;
+  position:relative;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.40);
+  z-index:0;
+}
+
+.container{
+  position:relative;
+  z-index:1;
+  width:100%;
+  max-width:1100px;
+  margin:32px auto;
+  background:#fff;
+  backdrop-filter:blur(6px);
+  border-radius:16px;
+  padding:22px;
+  box-shadow:0 10px 30px rgba(20,40,80,0.20);
+}
+
+header{ display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.title{ display:flex; gap:14px; align-items:center; }
+
+h1{ font-size:20px; }
+.p-sub{ font-size:13px; color:#440741; opacity:0.9; }
+
+.btn{ padding:8px 12px; border-radius:10px; border:0; cursor:pointer; font-weight:600; }
+.btn.primary{ background:linear-gradient(90deg,#8c3bff,#ff8ae2); color:white; }
+.btn.ghost{ background:transparent; border:1px solid rgba(0,0,0,0.3); color:#333; }
+
+.stats{ display:flex; gap:10px; align-items:center; background:rgba(255,255,255,0.75); padding:8px; border-radius:10px; font-size:14px; }
+
+.progress-wrap{ width:220px; display:flex; flex-direction:column; gap:6px; }
+.progress{ width:100%; height:12px; background:var(--progress-bg); border-radius:999px; overflow:hidden; }
+.progress-fill{ height:100%; width:0%; background-image:var(--progress-fill); transition:width .5s ease; }
+
+main{ margin-top:18px; }
+.board{
+  margin-top:18px;
+  display:grid;
+  gap:var(--card-gap);
+  max-width:900px;
+  margin-inline:auto;
+  justify-content:center;
+  align-content:start;
+}
+
+.card{
+  width:100%; aspect-ratio:3/4;
+  background:transparent;
+  border:0;
+  padding:0;
+  perspective:1000px;
+}
+.inner{
+  position:relative; width:100%; height:100%;
+  transform-style:preserve-3d;
+  transition:transform 400ms cubic-bezier(.2,.9,.3,1);
+  border-radius:12px;
+}
+.card.flipped .inner{ transform:rotateY(180deg); }
+
+.face{
+  position:absolute; inset:0;
+  backface-visibility:hidden;
+  border-radius:12px;
+  overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  padding:10px;
+  box-shadow:0 6px 18px rgba(54, 3, 56, 0.15);
+}
+.face.back{
+  background:linear-gradient(135deg,#fff,#e9f2ff);
+  border:3px dashed rgba(60,120,200,0.15);
+}
+.face.front{
+  background:#fff;
+  transform:rotateY(180deg);
+}
+
+.img-wrap{ width:100%; height:100%; display:grid; place-items:center; }
+.img-wrap img{ max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; }
+
+.matched{
+  filter:saturate(1.10);
+  outline:4px solid rgba(76,175,80,0.10);
+  pointer-events:none;
+}
+
+.footer{ margin-top:40px; display:flex; justify-content:space-between; font-size:13px; color:#36062e; }
+
+.celebrate{ position:fixed; left:50%; top:20%; transform:translateX(-50%);
+  background:var(--accent); color:white; padding:8px 14px; border-radius:999px;
+  font-weight:700; z-index:9999;
+  opacity:0; transition:opacity .25s ease, transform .25s ease;
+}
+.celebrate.show{ opacity:1; transform:translateX(-50%) translateY(-6px); }
+
+.celebrate-card{
+  position:fixed; top:50%; left:50%; transform:translate(-50%, -60%) scale(0.6);
+  width:330px; background:#ffffffdd; padding:24px; border-radius:20px;
+  text-align:center;
+  box-shadow:0 12px 40px rgba(128,0,128,0.35);
+  border:3px solid #b65bff;
+  backdrop-filter:blur(8px);
+  opacity:0; pointer-events:none;
+  transition:all .35s ease;
+  z-index:20000;
+}
+.celebrate-card.show{
+  opacity:1;
+  transform:translate(-50%,-50%) scale(1);
+}
+.celebrate-content{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+.celebrate-emoji{ font-size:60px; }
+.celebrate-text{ font-size:22px; font-weight:700; color:#7a1cbd; }
+
+.modal-backdrop{
+  position:fixed; inset:0; background:rgba(0,0,0,0.45);
+  display:none; align-items:center; justify-content:center;
+  z-index:10000;
+}
+.modal{
+  background:white; padding:18px; border-radius:12px; max-width:420px;
+  width:92%; box-shadow:0 20px 50px rgba(20,40,80,0.2);
+}
+.modal h3{ margin-bottom:8px; }
+.modal p{ margin-bottom:12px; color:#334155; }
+
+@media(max-width:900px){ .container{ padding:14px; } .progress-wrap{ width:180px; } }
+@media(max-width:600px){ :root{ --card-gap:8px;} .progress-wrap{ width:140px;} }
+</style>
+</head>
+
+
+<body>
+<div class="container">
+  <header>
+    <div class="title">
+      <img src="images/logo.jpeg" height="90px">
+      <div>
+        <h1>Jogo da Memória — Imuno Match</h1>
+        <p class="p-sub">Modo por fases — começa com 2 pares e avança</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="restartPhase" class="btn ghost">Reiniciar Fase</button>
+      <button id="restartAll" class="btn ghost">Reiniciar Jogo</button>
+      <div class="stats">
+        <div>Fase: <strong id="phaseLabel">1</strong></div>
+        <div>Jogadas: <span id="moves">0</span></div>
+        <div>Tempo: <span id="timer">00:00</span></div>
+        <div>Acertos: <span id="matches">0</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div style="margin-top:12px; display:flex; justify-content:center;">
+    <div class="progress-wrap">
+      <div class="progress-label">Progresso da fase</div>
+      <div class="progress"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <main>
+    <div id="board" class="board"></div>
+    <div class="footer">
+      <div>Encontre todos os pares para avançar</div>
+      <div>O jogo ficará mais difícil a cada fase</div>
+    </div>
+  </main>
+</div>
+
+<div id="celebrateCard" class="celebrate-card">
+  <div class="celebrate-content">
+    <div class="celebrate-emoji">🎉👏</div>
+    <div class="celebrate-text">Parabéns! Você acertou um par!</div>
+  </div>
+</div>
+
+<div id="celebrate" class="celebrate">Acertou! 🎉</div>
+
+<div id="modalBackdrop" class="modal-backdrop">
+  <div class="modal">
+    <h3 id="modalTitle">Fase concluída</h3>
+    <p id="modalText"></p>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button id="modalCancel" class="btn ghost">Recomeçar Fase</button>
+      <button id="modalNext" class="btn primary">Próxima Fase</button>
+    </div>
+  </div>
+</div>
+
+<audio id="matchSound" src="match.mp3" preload="auto"></audio>
+
+<script>
+const allVaccines=[
+  {id:"vacina1", base:"Carta1"},{id:"vacina2", base:"Carta2"},{id:"vacina3", base:"Carta3"},{id:"vacina4", base:"Carta4"},
+  {id:"vacina5", base:"Carta5"},{id:"vacina6", base:"Carta6"},{id:"vacina7", base:"Carta7"},{id:"vacina8", base:"Carta8"},
+  {id:"vacina9", base:"Carta9"},{id:"vacina10", base:"Carta10"},{id:"vacina11", base:"Carta11"},{id:"vacina12", base:"Carta12"}
+];
+
+const phases=[
+  {pairs:2, layout:{cols:2}}, {pairs:3, layout:{cols:3}}, {pairs:4, layout:{cols:4}},
+  {pairs:5, layout:{cols:5}}, {pairs:6, layout:{cols:4}}, {pairs:8, layout:{cols:4}},
+  {pairs:9, layout:{cols:6}}, {pairs:10, layout:{cols:5}}, {pairs:12, layout:{cols:6}}
+];
+
+const boardEl=document.getElementById("board");
+const movesEl=document.getElementById("moves");
+const timerEl=document.getElementById("timer");
+const matchesEl=document.getElementById("matches");
+const phaseLabel=document.getElementById("phaseLabel");
+const celebrateEl=document.getElementById("celebrate");
+const modalBackdrop=document.getElementById("modalBackdrop");
+const modalTitle=document.getElementById("modalTitle");
+const modalText=document.getElementById("modalText");
+const modalCancel=document.getElementById("modalCancel");
+const modalNext=document.getElementById("modalNext");
+const restartPhaseBtn=document.getElementById("restartPhase");
+const restartAllBtn=document.getElementById("restartAll");
+const progressFill=document.getElementById("progressFill");
+const matchSound=document.getElementById("matchSound");
+
+let currentPhaseIndex=0, totalPairs=phases[0].pairs, deck=[];
+let selectedCards=[]; let lockBoard=false;
+let moves=0, matches=0; let timerInterval=null, seconds=0;
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function formatTime(s){ const mm=String(Math.floor(s/60)).padStart(2,"0"); const ss=String(s%60).padStart(2,"0"); return mm+":"+ss; }
+
+function buildDeck(v){ const cards=[]; v.forEach(c=>{ cards.push({base:c.base, type:"A", content:`${c.base}_A.png`}); cards.push({base:c.base, type:"B", content:`${c.base}_B.png`});}); return shuffle(cards);} 
+function applyGrid(cols){ boardEl.style.gridTemplateColumns=`repeat(${cols}, minmax(90px, 1fr))`; }
+function updateProgress(){ progressFill.style.width=`${(matches/totalPairs)*100}%`; }
+function renderBoard(cards, cols){ boardEl.innerHTML=""; applyGrid(cols); cards.forEach(card=>{
+  const btn=document.createElement("button"); btn.className="card";
+  btn.innerHTML=`<div class="inner"><div class='face back'><div class='img-wrap'><img src='verso.png'></div></div><div class='face front'><div class='img-wrap'><img src='images/${card.content}'></div></div></div>`;
+  btn.addEventListener("click",()=>onCardClick(btn,card)); boardEl.appendChild(btn);
+}); }
+
+function startTimer(){ stopTimer(); seconds=0; timerEl.textContent="00:00"; timerInterval=setInterval(()=>{ seconds++; timerEl.textContent=formatTime(seconds); },1000); }
+function stopTimer(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }}
+
+function onCardClick(el,card){ if(lockBoard) return; if(el.classList.contains("flipped")||el.classList.contains("matched")) return; el.classList.add("flipped"); selectedCards.push({el,card}); if(selectedCards.length===2){ moves++; movesEl.textContent=moves; check(); }}
+
+function check(){ const [a,b]=selectedCards; if(a.card.base===b.card.base && a.card.type!==b.card.type){ a.el.classList.add("matched"); b.el.classList.add("matched"); matches++; matchesEl.textContent=matches; showCelebrate(); playSound(); updateProgress(); selectedCards=[]; if(matches===totalPairs){ stopTimer(); setTimeout(()=>showModal(),300);} } else { lockBoard=true; setTimeout(()=>{ a.el.classList.remove("flipped"); b.el.classList.remove("flipped"); selectedCards=[]; lockBoard=false; },700); }}
+
+function playSound(){ if(matchSound){ matchSound.currentTime=0; matchSound.play().catch(()=>{});} }
+
+function showCelebrate(){ celebrateEl.classList.add("show"); setTimeout(()=>celebrateEl.classList.remove("show"),900);
+  const big=document.getElementById("celebrateCard"); big.classList.add("show"); setTimeout(()=>big.classList.remove("show"),1800);
+}
+
+function showModal(){ modalTitle.textContent=`Fase ${currentPhaseIndex+1} concluída`; modalText.textContent=`Tempo: ${formatTime(seconds)} • Jogadas: ${moves}`; modalBackdrop.style.display="flex"; }
+
+modalCancel.onclick=()=>{ modalBackdrop.style.display="none"; startPhase(currentPhaseIndex); };
+modalNext.onclick=()=>{ modalBackdrop.style.display="none"; const next=currentPhaseIndex+1; if(next<phases.length) startPhase(next); else startPhase(0); };
+restartPhaseBtn.onclick=()=>startPhase(currentPhaseIndex);
+restartAllBtn.onclick=()=>startPhase(0);
+
+function startPhase(i){ currentPhaseIndex=i; const ph=phases[i]; totalPairs=ph.pairs; phaseLabel.textContent=i+1; moves=0; matches=0; movesEl.textContent="0"; matchesEl.textContent="0"; updateProgress(); const selected=shuffle([...allVaccines]).slice(0,totalPairs); deck=buildDeck(selected); renderBoard(deck,ph.layout.cols); startTimer(); }
+startPhase(0);
+</script>
+</body>
+</html>
